@@ -8,31 +8,36 @@
 import SwiftUI
 import RealityKit
 
-struct ContentView : View {
-
+/// Main view for the AR Poster application
+/// Displays an AR view with controls for placing images on walls
+struct ContentView: View {
+    /// View model managing the AR poster state and logic
+    @StateObject private var viewModel = ARPosterViewModel()
+    
     var body: some View {
-        RealityView { content in
-
-            // Create a cube model
-            let model = Entity()
-            let mesh = MeshResource.generateBox(size: 0.1, cornerRadius: 0.005)
-            let material = SimpleMaterial(color: .gray, roughness: 0.15, isMetallic: true)
-            model.components.set(ModelComponent(mesh: mesh, materials: [material]))
-            model.position = [0, 0.05, 0]
-
-            // Create horizontal plane anchor for the content
-            let anchor = AnchorEntity(.plane(.horizontal, classification: .any, minimumBounds: SIMD2<Float>(0.2, 0.2)))
-            anchor.addChild(model)
-
-            // Add the horizontal plane anchor to the scene
-            content.add(anchor)
-
-            content.camera = .spatialTracking
-
+        ZStack {
+            // AR View displaying the camera feed and posters
+            ARViewContainer(viewModel: viewModel)
+                .edgesIgnoringSafeArea(.all)
+            
+            // Control panel overlay
+            ControlPanelView(viewModel: viewModel)
         }
-        .edgesIgnoringSafeArea(.all)
+        .sheet(isPresented: $viewModel.showingImagePicker) {
+            ImagePicker(isPresented: $viewModel.showingImagePicker) { image in
+                viewModel.didSelectImage(image)
+            }
+        }
+        .sheet(isPresented: $viewModel.showingPosterSettings) {
+            PosterSettingsView(viewModel: viewModel)
+        }
+        .onAppear {
+            viewModel.startARSession()
+        }
+        .onDisappear {
+            viewModel.pauseARSession()
+        }
     }
-
 }
 
 #Preview {
